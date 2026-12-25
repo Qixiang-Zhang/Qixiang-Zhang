@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Count public projects and published releases
+      - name: Fetch public counts and render the four cards
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -31,60 +31,79 @@ jobs:
           import subprocess
           from pathlib import Path
 
-          def list_api(endpoint, query):
-              return subprocess.check_output(
-                  ['gh', 'api', '--paginate', endpoint, '--jq', query], text=True
-              ).splitlines()
+          def api(*args):
+              return subprocess.check_output(['gh', 'api', *args], text=True).splitlines()
 
           profile = os.environ['GITHUB_REPOSITORY']
           owner = os.environ['GITHUB_REPOSITORY_OWNER']
+          repositories = [row.split('\t') for row in api(
+              '--paginate', f'users/{owner}/repos?type=owner&per_page=100', '--jq',
+              '.[] | select(.private == false) | [.full_name, .stargazers_count, .fork] | @tsv',
+          )]
+          stars = sum(int(star_count) for _, star_count, _ in repositories)
           projects = [
-              repo for repo in list_api(
-                  f'users/{owner}/repos?type=owner&per_page=100',
-                  '.[] | select(.private == false and .fork == false) | .full_name',
-              ) if repo.lower() != profile.lower()
+              repo for repo, _, fork in repositories
+              if fork == 'false' and repo.lower() != profile.lower()
           ]
-          releases = sum(
-              len(list_api(
-                  f'repos/{repo}/releases?per_page=100',
-                  '.[] | select(.draft == false and .published_at != null) | .id',
-              )) for repo in projects
+          releases = sum(len(api(
+              '--paginate', f'repos/{repo}/releases?per_page=100', '--jq',
+              '.[] | select(.draft == false and .published_at != null) | .id',
+          )) for repo in projects)
+          commits, = api(
+              'graphql', '-f', f'login={owner}', '-f',
+              'query=query($login:String!) { user(login:$login) { '
+              'contributionsCollection { totalCommitContributions } } }',
+              '--jq', '.data.user.contributionsCollection.totalCommitContributions',
           )
 
-          def replace_count(source, pattern, count):
-              updated, matches = re.subn(
-                  pattern, lambda match: f'{match[1]}{count}{match[2]}', source
-              )
-              if matches != 1:
-                  raise ValueError(f'Expected one metric matching {pattern!r}, found {matches}')
-              return updated
+          metrics = (
+              ('total-stars.svg', 'Total Stars Earned', stars,
+               '<path d="m8 1.5 2 4.1 4.5.7-3.2 3.2.7 4.5-4-2.1-4 2.1.7-4.5-3.2-3.2 4.5-.7Z"/>'),
+              ('total-commits.svg', 'Total Commits (last year)', int(commits),
+               '<path d="M2 7a6 6 0 1 1 1.5 5M2 3.5V7h3.5M8 4.5V8l2.5 1.5"/>'),
+              ('public-projects.svg', 'Public Projects', len(projects),
+               '<rect x="2.75" y="1.75" width="10.5" height="12.5" rx="1.2"/><path d="M3 11h10m-7.25 2.75v1.5"/>'),
+              ('releases-published.svg', 'Releases Published', releases,
+               '<path d="M8.5 2.25h4.6a.65.65 0 0 1 .65.65v4.6a1.15 1.15 0 0 1-.34.81L8.3 13.42a1.15 1.15 0 0 1-1.63 0l-4.09-4.1a1.15 1.15 0 0 1 0-1.62l5.1-5.11a1.15 1.15 0 0 1 .82-.34Z"/><circle cx="10.8" cy="5.2" r=".65"/>'),
+          )
+
+          def render_card(label, count, icon):
+              value = str(count)
+              for threshold, suffix in ((1_000_000, 'm'), (1_000, 'k')):
+                  if count >= threshold:
+                      value = f'{count / threshold:.1f}'.removesuffix('.0') + suffix
+                      break
+              return f'''<svg xmlns="http://www.w3.org/2000/svg" width="304" height="58" viewBox="0 0 304 58" role="img" aria-labelledby="metric-title">
+            <title id="metric-title">{label}: {count}</title>
+            <rect width="304" height="58" rx="7" fill="#151b23"/>
+            <g transform="translate(11 19) scale(1.25)" fill="none" stroke="#73b9bf" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">{icon}</g>
+            <g fill="#bde7e4" font-family="Segoe UI, Ubuntu, Helvetica Neue, sans-serif" font-size="19" font-weight="700">
+              <text x="39" y="36">{label}</text>
+              <text x="292" y="36" text-anchor="end">{value}</text>
+            </g>
+          </svg>
+          '''
 
           readme_path = Path('README.md')
           readme = readme_path.read_text(encoding='utf-8')
           updates = {}
-          for filename, label, count in (
-              ('public-projects.svg', 'Public Projects', len(projects)),
-              ('releases-published.svg', 'Releases Published', releases),
-          ):
-              asset = Path(filename)
-              svg = replace_count(
-                  asset.read_text(encoding='utf-8'),
-                  rf'(<title[^>]*>{label}: )\d+(</title>)', count,
-              )
-              updates[asset] = replace_count(
-                  svg, r'(<text x="244" y="37\.5">)\d+(</text>)', count,
-              )
-              readme = replace_count(readme, rf'(alt="{label}: )\d+(\")', count)
+          for filename, label, count, icon in metrics:
+              image = f'<img width="222" height="42" alt="{label}: {count}" src="./{filename}" />'
+              image_pattern = rf'<img\b[^>]*\balt="{re.escape(label)}(?:: \d+)?"[^>]*>'
+              readme, matches = re.subn(image_pattern, lambda _: image, readme)
+              if matches != 1:
+                  raise ValueError(f'Expected one README image for {label}, found {matches}')
+              updates[Path(filename)] = render_card(label, count, icon)
               print(f'{label}: {count}')
 
           updates[readme_path] = readme
           for path, content in updates.items():
-              if path.read_text(encoding='utf-8') != content:
+              if not path.exists() or path.read_text(encoding='utf-8') != content:
                   path.write_text(content, encoding='utf-8')
           PY
-      - name: Publish updated counts
+      - name: Publish updated cards
         run: |
-          git add -- README.md public-projects.svg releases-published.svg
+          git add -- README.md total-stars.svg total-commits.svg public-projects.svg releases-published.svg
           if git diff --cached --quiet; then
             echo 'Profile stats are already current.'
             exit 0
