@@ -1,11 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="304" height="53" viewBox="0 0 304 53" role="img" aria-labelledby="metric-title">
+<svg xmlns="http://www.w3.org/2000/svg" width="304" height="58" viewBox="0 0 304 58" role="img" aria-labelledby="metric-title">
   <title id="metric-title">Public Projects: 3</title>
-  <rect width="304" height="53" rx="4.5" fill="#151b23"/>
-  <g transform="translate(25 25)" fill="none" stroke="#73b9bf" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="2.75" y="1.75" width="10.5" height="12.5" rx="1.2"/><path d="M3 11h10m-7.25 2.75v1.5"/>
-  </g>
-  <g fill="#bde7e4" font-family="Segoe UI, Ubuntu, Helvetica Neue, sans-serif" font-size="14" font-weight="700">
-    <text x="50" y="37.5">Public Projects:</text>
-    <text x="244" y="37.5">3</text>
+  <rect width="304" height="58" rx="7" fill="#151b23"/>
+  <g transform="translate(11 19) scale(1.25)" fill="none" stroke="#73b9bf" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><rect x="2.75" y="1.75" width="10.5" height="12.5" rx="1.2"/><path d="M3 11h10m-7.25 2.75v1.5"/></g>
+  <g fill="#bde7e4" font-family="Segoe UI, Ubuntu, Helvetica Neue, sans-serif" font-size="19" font-weight="700">
+    <text x="39" y="36">Public Projects</text>
+    <text x="292" y="36" text-anchor="end">3</text>
   </g>
 </svg>

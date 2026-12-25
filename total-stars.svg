@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="304" height="58" viewBox="0 0 304 58" role="img" aria-labelledby="metric-title">
+  <title id="metric-title">Total Stars Earned: 3</title>
+  <rect width="304" height="58" rx="7" fill="#151b23"/>
+  <g transform="translate(11 19) scale(1.25)" fill="none" stroke="#73b9bf" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="m8 1.5 2 4.1 4.5.7-3.2 3.2.7 4.5-4-2.1-4 2.1.7-4.5-3.2-3.2 4.5-.7Z"/></g>
+  <g fill="#bde7e4" font-family="Segoe UI, Ubuntu, Helvetica Neue, sans-serif" font-size="19" font-weight="700">
+    <text x="39" y="36">Total Stars Earned</text>
+    <text x="292" y="36" text-anchor="end">3</text>
+  </g>
+</svg>
