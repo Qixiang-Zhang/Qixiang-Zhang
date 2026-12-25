@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="304" height="53" viewBox="0 0 304 53" role="img" aria-labelledby="metric-title">
   <title id="metric-title">Public Projects: 3</title>
+  <rect width="304" height="53" rx="4.5" fill="#151b23"/>
   <g transform="translate(25 25)" fill="none" stroke="#73b9bf" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <rect x="2.75" y="1.75" width="10.5" height="12.5" rx="1.2"/><path d="M3 11h10m-7.25 2.75v1.5"/>
   </g>
