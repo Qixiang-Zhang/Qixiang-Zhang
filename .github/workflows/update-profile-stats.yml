@@ -2,7 +2,8 @@ name: Update profile stats
 
 on:
   schedule:
-    - cron: '23 7 * * *'
+    # Refresh all four metrics every 15 minutes, away from the busy hour boundary.
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -26,6 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
+          import hashlib
           import os
           import re
           import subprocess
@@ -88,12 +90,15 @@ jobs:
           readme = readme_path.read_text(encoding='utf-8')
           updates = {}
           for filename, label, count, icon in metrics:
-              image = f'<img width="222" height="42" alt="{label}: {count}" src="./{filename}" />'
+              card = render_card(label, count, icon)
+              # A changed card gets a new URL; unchanged cards retain a stable URL.
+              revision = hashlib.sha256(card.encode('utf-8')).hexdigest()[:12]
+              image = f'<img width="222" height="42" alt="{label}: {count}" src="./{filename}?v={revision}" />'
               image_pattern = rf'<img\b[^>]*\balt="{re.escape(label)}(?:: \d+)?"[^>]*>'
               readme, matches = re.subn(image_pattern, lambda _: image, readme)
               if matches != 1:
                   raise ValueError(f'Expected one README image for {label}, found {matches}')
-              updates[Path(filename)] = render_card(label, count, icon)
+              updates[Path(filename)] = card
               print(f'{label}: {count}')
 
           updates[readme_path] = readme
